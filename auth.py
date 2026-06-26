@@ -33,13 +33,16 @@ def init_auth_tables():
             created_at TIMESTAMP DEFAULT NOW()
         )
     """)
-    # Add user_id to uploads if not exists
+    # Legacy: add user_id to uploads if the table already exists
     cur.execute("""
         DO $$
         BEGIN
-            IF NOT EXISTS (
+            IF EXISTS (
+                SELECT 1 FROM information_schema.tables
+                WHERE table_name = 'uploads'
+            ) AND NOT EXISTS (
                 SELECT 1 FROM information_schema.columns
-                WHERE table_name='uploads' AND column_name='user_id'
+                WHERE table_name = 'uploads' AND column_name = 'user_id'
             ) THEN
                 ALTER TABLE uploads ADD COLUMN user_id INTEGER REFERENCES users(id);
             END IF;
